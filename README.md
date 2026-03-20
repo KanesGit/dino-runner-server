@@ -1,46 +1,46 @@
-# Dino Runner — Leaderboard Server
+# Dino Runner — 排行榜服務端
 
-Node.js backend for the [Dino Runner](https://kanesgit.github.io/project_t/) web game.
-Provides a REST API to submit scores and retrieve the Top 10 leaderboard.
-Data is stored locally in SQLite — no external database required.
-
----
-
-## Tech Stack
-
-| Component | Technology |
-|-----------|-----------|
-| Runtime | Node.js **22.5 or above** |
-| Framework | Express 4 |
-| Database | SQLite — via **built-in `node:sqlite`** (zero native compilation) |
-| Process Manager | PM2 (production) |
-| Reverse Proxy | Nginx (production) |
-
-> **No MySQL / Redis / PostgreSQL required.**
-> SQLite is embedded via Node.js built-in module — no native addon compilation needed.
+[Dino Runner](https://kanesgit.github.io/project_t/) 網頁遊戲的 Node.js 後端。
+提供 REST API 用於提交分數和獲取前 10 名排行榜。
+數據存儲在本地 SQLite 文件中，無需外部數據庫。
 
 ---
 
-## Development Environment
+## 技術棧
 
-### Required
+| 組件 | 技術 |
+|------|------|
+| 運行環境 | Node.js **22.5 及以上** |
+| Web 框架 | Express 4 |
+| 數據庫 | SQLite — 使用 **Node.js 內建 `node:sqlite`**（無需原生編譯） |
+| 進程管理 | PM2（生產環境） |
+| 反向代理 | Nginx（生產環境） |
 
-| Tool | Version | Install |
-|------|---------|---------|
-| Node.js | **22.5 LTS or above** | https://nodejs.org |
-| npm | comes with Node.js | — |
+> **不需要 MySQL / Redis / PostgreSQL。**
+> SQLite 通過 Node.js 內建模塊提供，無需安裝任何原生插件。
 
-> **Python and C++ build tools are NOT required** — this project uses Node.js built-in SQLite (`node:sqlite`), which needs no native compilation.
+---
 
-### Verify prerequisites
+## 開發環境要求
+
+### 必需
+
+| 工具 | 版本 | 安裝地址 |
+|------|------|---------|
+| Node.js | **22.5 LTS 及以上** | https://nodejs.org |
+| npm | 隨 Node.js 一起安裝 | — |
+
+> **不需要 Python 和 C++ 編譯工具** — 本項目使用 Node.js 內建 SQLite（`node:sqlite`），無需原生編譯。
+
+### 驗證環境
 ```bash
-node -v      # should print v22.5.0 or higher
-npm -v       # should print 10.x.x or higher
+node -v   # 應顯示 v22.5.0 或更高
+npm -v    # 應顯示 10.x.x 或更高
 ```
 
 ---
 
-## Installation
+## 安裝
 
 ```bash
 git clone https://github.com/KanesGit/dino-runner-server.git
@@ -48,81 +48,80 @@ cd dino-runner-server
 npm install
 ```
 
-`npm install` will automatically compile the native SQLite bindings.
-A `scores.db` file will be created automatically on first run.
+首次運行時會自動創建 `scores.db` 數據庫文件。
 
 ---
 
-## Configuration
+## 配置
 
-| Environment Variable | Default | Description |
-|---------------------|---------|-------------|
-| `PORT` | `3000` | Port the server listens on |
+| 環境變量 | 默認值 | 說明 |
+|---------|--------|------|
+| `PORT` | `3000` | 服務器監聽端口 |
 
-Example — run on port 8080:
+示例 — 在 8080 端口運行：
 ```bash
 PORT=8080 node server.js
 ```
 
 ---
 
-## Running the Server
+## 啟動服務器
 
-### Development (local)
+### 本地開發
 ```bash
 node server.js
 ```
-Server starts at `http://localhost:3000`
+服務器啟動於 `http://localhost:3000`
 
-### Development with auto-restart
+### 開發模式（文件修改自動重啟）
 ```bash
 npm run dev
 ```
-Uses Node.js built-in `--watch` flag (Node 18+). No extra packages needed.
+使用 Node.js 內建 `--watch` 標誌，無需額外安裝工具。
 
-### Production (PM2)
+### 生產環境（PM2）
 
-Install PM2 globally:
+全局安裝 PM2：
 ```bash
 npm install -g pm2
 ```
 
-Start and persist across reboots:
+啟動並設置開機自啟：
 ```bash
 pm2 start server.js --name dino-runner
 pm2 save
-pm2 startup          # follow the printed command to enable auto-start
+pm2 startup   # 複製輸出的命令並執行，完成開機自啟設置
 ```
 
-Common PM2 commands:
+常用 PM2 命令：
 ```bash
-pm2 status           # check running processes
-pm2 logs dino-runner # view logs
-pm2 restart dino-runner
-pm2 stop dino-runner
+pm2 status              # 查看進程狀態
+pm2 logs dino-runner    # 查看日誌
+pm2 restart dino-runner # 重啟
+pm2 stop dino-runner    # 停止
 ```
 
 ---
 
-## API Endpoints
+## API 接口
 
-### `POST /api/score` — Submit a score
+### `POST /api/score` — 提交分數
 ```
 POST http://localhost:3000/api/score
 Content-Type: application/json
 
-{ "name": "PlayerName", "score": 1234 }
+{ "name": "玩家名稱", "score": 1234 }
 ```
-Response:
+返回：
 ```json
 { "ok": true }
 ```
 
-### `GET /api/leaderboard` — Get Top 10
+### `GET /api/leaderboard` — 獲取前 10 名
 ```
 GET http://localhost:3000/api/leaderboard
 ```
-Response:
+返回：
 ```json
 [
   { "name": "PlayerA", "score": 9999 },
@@ -130,27 +129,27 @@ Response:
 ]
 ```
 
-### Quick test with curl
+### curl 快速測試
 ```bash
-# Submit a score
+# 提交分數
 curl -X POST http://localhost:3000/api/score \
   -H "Content-Type: application/json" \
   -d '{"name":"TestPlayer","score":500}'
 
-# Get leaderboard
+# 獲取排行榜
 curl http://localhost:3000/api/leaderboard
 ```
 
 ---
 
-## Production Deployment (Linux + Nginx)
+## 生產部署（Linux + Nginx）
 
-### 1. Upload files to server
+### 第一步：上傳文件到服務器
 ```bash
 scp -r . root@YOUR_SERVER_IP:/opt/dino-runner/
 ```
 
-### 2. Install dependencies on server
+### 第二步：在服務器上安裝依賴並啟動
 ```bash
 ssh root@YOUR_SERVER_IP
 cd /opt/dino-runner
@@ -160,52 +159,52 @@ pm2 start server.js --name dino-runner
 pm2 save && pm2 startup
 ```
 
-### 3. Configure Nginx reverse proxy
+### 第三步：配置 Nginx 反向代理
 
-Copy the included config:
+複製內置配置文件：
 ```bash
 cp dino-runner.nginx.conf /etc/nginx/conf.d/dino-runner.conf
 ```
 
-Edit `YOUR_SERVER_IP` in the config if needed, then:
+如需修改服務器 IP，編輯配置文件後執行：
 ```bash
 nginx -t && systemctl reload nginx
 systemctl enable nginx
 ```
 
-The Nginx config:
-- Serves static game files from `/opt/dino-runner/web/`
-- Proxies `/api/` → `localhost:3000`
-- Adds required `Cross-Origin-Opener-Policy` / `Cross-Origin-Embedder-Policy` headers for Godot WebAssembly
+Nginx 配置說明：
+- 從 `/opt/dino-runner/web/` 提供遊戲靜態文件
+- 將 `/api/` 路由代理至 `localhost:3000`
+- 添加 Godot WebAssembly 所需的 `Cross-Origin-Opener-Policy` / `Cross-Origin-Embedder-Policy` 響應頭
 
-### 4. Open firewall port
+### 第四步：開放防火牆端口
 
-In your cloud console (Tencent Cloud / AWS / etc.), add an **inbound rule** for **TCP port 80**.
+在雲服務控制台（騰訊雲 / 阿里雲 / AWS 等）安全組中，添加 **TCP 80 端口**入站規則。
 
 ---
 
-## File Structure
+## 文件結構
 
 ```
 dino-runner-server/
-├── server.js                   # Express app entry point
-├── package.json                # Dependencies & scripts
-├── dino-runner.nginx.conf      # Nginx reverse proxy config
-├── scores.db                   # SQLite database (auto-created on first run)
+├── server.js                   # Express 應用入口
+├── package.json                # 依賴與腳本
+├── dino-runner.nginx.conf      # Nginx 反向代理配置
+├── scores.db                   # SQLite 數據庫（首次運行自動創建）
 └── README.md
 ```
 
 ---
 
-| Infrastructure Requirements Summary |
+## 基礎設施需求總覽
 
-| Requirement | Details |
-|-------------|---------|
-| OS | Linux (Ubuntu/CentOS/TencentOS) or macOS |
-| Node.js | v22.5+ |
-| Python | Not required |
-| C++ compiler | Not required |
-| Database | None — SQLite built into Node.js |
-| Cache | None — not required |
-| Message Queue | None — not required |
-| Port | 80 (Nginx) + 3000 (Node.js, internal only) |
+| 需求項 | 說明 |
+|--------|------|
+| 操作系統 | Linux（Ubuntu / CentOS / TencentOS）或 macOS |
+| Node.js | v22.5 及以上 |
+| Python | 不需要 |
+| C++ 編譯器 | 不需要 |
+| 數據庫 | 無 — SQLite 內建於 Node.js |
+| 緩存 | 無 — 不需要 |
+| 消息隊列 | 無 — 不需要 |
+| 端口 | 80（Nginx）+ 3000（Node.js 內部） |
