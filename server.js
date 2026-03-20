@@ -21,7 +21,7 @@ db.exec(`
 app.use(cors())
 app.use(express.json({ limit: '10kb' }))
 
-// ── POST /api/score  提交分數 ──────────────────────────
+// ── POST /api/score  提交分數（upsert 只保留最高分）────────────────────
 app.post('/api/score', (req, res) => {
   const { name, score } = req.body ?? {}
   if (typeof name !== 'string' || !Number.isFinite(score)) {
@@ -29,14 +29,27 @@ app.post('/api/score', (req, res) => {
   }
   const cleanName  = name.trim().slice(0, 20) || 'Anonymous'
   const cleanScore = Math.max(0, Math.floor(score))
-  db.prepare('INSERT INTO scores (name, score) VALUES (?, ?)').run(cleanName, cleanScore)
+
+  // Upsert: 只有新分數更高時才更新
+  const existing = db
+    .prepare('SELECT score FROM scores WHERE name = ?')
+    .get(cleanName)
+
+  if (existing) {
+    if (cleanScore > existing.score) {
+      db.prepare('UPDATE scores SET score = ? WHERE name = ?').run(cleanScore, cleanName)
+    }
+  } else {
+    db.prepare('INSERT INTO scores (name, score) VALUES (?, ?)').run(cleanName, cleanScore)
+  }
+
   res.json({ ok: true })
 })
 
-// ── GET /api/leaderboard  前 10 名 ────────────────────
+// ── GET /api/leaderboard  前 10 名（每玩家只顯示最高分）────────────────────
 app.get('/api/leaderboard', (_req, res) => {
   const rows = db
-    .prepare('SELECT name, score FROM scores ORDER BY score DESC LIMIT 10')
+    .prepare('SELECT name, MAX(score) as score FROM scores GROUP BY name ORDER BY score DESC LIMIT 10')
     .all()
   res.json(rows)
 })
